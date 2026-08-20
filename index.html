@@ -84,7 +84,7 @@
             background-color: #2f855a;
         }
         
-        /* Экранный вид */
+        /* Экранное отображение */
         .barcode-list {
             max-width: 800px;
             margin: 25px auto 0 auto;
@@ -111,7 +111,7 @@
             height: auto;
         }
 
-        /* Настройки печати (A4, 2 столбца, только штрихкоды) */
+        /* Настройки печати (A4, 2 столбца, только штрихкоды без лишних надписей) */
         @media print {
             @page {
                 size: A4 portrait;
@@ -126,7 +126,7 @@
                 display: none !important;
             }
             .barcode-info {
-                display: none !important; /* Убираем надписи над штрихкодом */
+                display: none !important; /* Убираем технический заголовок при печати */
             }
             .barcode-list {
                 display: grid !important;
@@ -150,7 +150,7 @@
             }
             .barcode-card svg {
                 width: 100% !important;
-                max-width: 92mm !important; /* Ширина одного штрихкода для столбца */
+                max-width: 92mm !important;
                 height: auto !important;
             }
         }
@@ -172,8 +172,8 @@
             <option value="75">75 тестов (код AG39)</option>
             <option value="150">150 тестов (код AG46)</option>
             <option value="300">300 тестов (код AG56)</option>
-            <option value="450">450 тестов (код AG66)</option>
-            <option value="600" selected>600 тестов (код AG76)</option>
+            <option value="450" selected>450 тестов (код AG66)</option>
+            <option value="600">600 тестов (код AG76)</option>
         </select>
     </div>
 
@@ -207,6 +207,15 @@
 <div id="output" class="barcode-list"></div>
 
 <script>
+    // Таблица соответствия: Столбец A (colA) и Столбец AC (colAC)
+    const testConfig = {
+        "75":  { colA: "3", colAC: "9" }, // AG39
+        "150": { colA: "4", colAC: "6" }, // AG46
+        "300": { colA: "5", colAC: "6" }, // AG56
+        "450": { colA: "6", colAC: "6" }, // AG66
+        "600": { colA: "7", colAC: "6" }  // AG76
+    };
+
     function generateBarcodes() {
         const output = document.getElementById('output');
         output.innerHTML = '';
@@ -220,31 +229,36 @@
             return;
         }
 
-        // Вычисление количества дней от 01.01.1996 до выбранной даты
+        // Вычисление разницы в днях от 01.01.1996
         const baseDate = new Date('1996-01-01T00:00:00');
         const expiryDate = new Date(expiryInput + 'T00:00:00');
         const diffDays = Math.floor((expiryDate - baseDate) / (1000 * 60 * 60 * 24));
 
-        // Замена цифры '11' на ';' в значении столбца C
+        // Замена '11' на ';' в разнице дней (столбец C)
         let colC = diffDays.toString().replace(/11/g, ';');
 
-        // Фиксированные параметры из таблицы
-        const colA_B = "63";
-        const colD_AE = "0463574507622339720374420610";
+        // Получаем значения контрольных цифр для выбранного количества тестов
+        const cfg = testConfig[tests] || { colA: "6", colAC: "6" };
+
+        const colA = cfg.colA;                        // Первая цифра (Столбец A)
+        const colB = "3";                             // Фиксированная (Столбец B)
+        const colD_AB = "0463574507622339720374420"; // Середина (Столбцы D..AB)
+        const colAC = cfg.colAC;                      // Цифра перед '10' (Столбец AC)
+        const colAD_AE = "10";                        // Фиксированная (Столбцы AD..AE)
 
         for (let i = 0; i < count; i++) {
             // Генерация 6 случайных цифр для хвоста (столбцы AF-AK)
             const random6 = Math.floor(100000 + Math.random() * 900000).toString();
 
-            // Итоговая строка кода
-            const fullBarcode = colA_B + colC + colD_AE + random6;
+            // Сборка штрих-кода
+            const fullBarcode = colA + colB + colC + colD_AB + colAC + colAD_AE + random6;
 
             const card = document.createElement('div');
             card.className = 'barcode-card';
 
             const info = document.createElement('div');
             info.className = 'barcode-info';
-            info.innerText = `Штрих-код №${i + 1} (${tests} тестов)`;
+            info.innerText = `Штрих-код №${i + 1} (${tests} тестов, код AG${colA}${colAC})`;
 
             const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
             svg.id = `barcode-${i}`;
@@ -253,14 +267,14 @@
             card.appendChild(svg);
             output.appendChild(card);
 
-            // Отрисовка высокочеткого штрих-кода Code128 (Векторный SVG)
+            // Отрисовка высокочеткого штрих-кода Code128 (SVG)
             JsBarcode(`#barcode-${i}`, fullBarcode, {
                 format: "CODE128",
-                width: 1.3,           // Плотная ширина модуля (как на фото)
-                height: 85,           // Высота полос штрих-кода
-                displayValue: true,   // Текст под кодом
+                width: 1.3,           // Минимальная шириной модуля
+                height: 85,           // Высота штрихов
+                displayValue: true,   // Значение под кодом
                 font: "Arial, sans-serif",
-                fontSize: 16,         // Шрифт точно как на изображении
+                fontSize: 16,
                 textMargin: 5,
                 margin: 6,
                 background: "#ffffff",
@@ -269,7 +283,7 @@
         }
     }
 
-    // Авто-запуск при открытии страницы
+    // Авто-запуск при загрузке
     window.onload = generateBarcodes;
 </script>
 
