@@ -258,7 +258,7 @@
 
             const info = document.createElement('div');
             info.className = 'barcode-info';
-            info.innerText = `Штрих-код №${i + 1} (${tests} тестов, код AG${colA}${colAC})`;
+            info.innerText = `Штрих-код №${i + 1}`;
 
             const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
             svg.id = `barcode-${i}`;
@@ -283,8 +283,21 @@
         }
     }
 
-    // Авто-запуск при загрузке
-    window.onload = generateBarcodes;
+    // Авто-запуск при загрузке: установка даты (сегодня + 30 дней) и генерация
+    window.onload = function() {
+        const dateInput = document.getElementById('expiryDate');
+        const targetDate = new Date();
+        targetDate.setDate(targetDate.getDate() + 30);
+        
+        // Форматируем дату в вид ГГГГ-ММ-ДД для поля input[type="date"]
+        const year = targetDate.getFullYear();
+        const month = String(targetDate.getMonth() + 1).padStart(2, '0');
+        const day = String(targetDate.getDate()).padStart(2, '0');
+        
+        dateInput.value = `${year}-${month}-${day}`;
+        
+        generateBarcodes();
+    };
 </script>
 
 </body>
